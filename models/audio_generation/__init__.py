@@ -1,14 +1,18 @@
 from .music import (
     CassetteAIMusicGenerationModel,
     ElevenLabsMusicGenerationModel,
+    Lyria35MusicGenerationModel,
+    MiniMaxMusic3GenerationModel,
     MiniMaxMusicGenerationModel,
     MusicGenerationModel,
     StableAudio25MusicGenerationModel,
+    StableAudio3MusicGenerationModel,
 )
 from .sfx import (
     CassetteAISoundEffectsGenerationModel,
     ElevenLabsSoundEffectsGenerationModel,
     SoundEffectsGenerationModel,
+    StableAudio3SoundEffectsGenerationModel,
 )
 from .speech import (
     ElevenLabsSpeechGenerationModel,
@@ -39,8 +43,12 @@ __all__ = [
     "MiniMaxMusicGenerationModel",
     "StableAudio25MusicGenerationModel",
     "CassetteAIMusicGenerationModel",
+    "MiniMaxMusic3GenerationModel",
+    "StableAudio3MusicGenerationModel",
+    "Lyria35MusicGenerationModel",
     # SFX
     "SoundEffectsGenerationModel",
     "ElevenLabsSoundEffectsGenerationModel",
     "CassetteAISoundEffectsGenerationModel",
+    "StableAudio3SoundEffectsGenerationModel",
 ]

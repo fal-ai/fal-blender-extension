@@ -14,6 +14,14 @@ __all__ = [
     "Seedream5Lite",
     "ZImageBase",
     "ZImageTurbo",
+    "NanoBanana3",
+    "FLUX3",
+    "FLUX31",
+    "FLUX3Klein",
+    "MuseImage2",
+    "MAIImage27",
+    "FLUX31Fast",
+    "MiniMaxH3Image",
 ]
 
 
@@ -230,3 +238,124 @@ class Seedream5Lite(VisualFalModel):
     display_name = "Seedream 5 Lite"
     size_parameter = "image_size"
     image_urls_parameter = "image_urls"
+
+
+class NanoBanana3(VisualFalModel):
+    """Nano Banana 3. Same aspect set as Nano Banana 2, plus an 8K tier."""
+
+    display_name = "Nano Banana 3"
+    use_resolution_aspect_ratio = True
+    image_urls_parameter = "image_urls"
+    aspect_ratios = [
+        "8:1",
+        "4:1",
+        "21:9",
+        "16:9",
+        "3:2",
+        "4:3",
+        "5:4",
+        "1:1",
+        "4:5",
+        "3:4",
+        "2:3",
+        "9:16",
+        "1:4",
+        "1:8",
+    ]
+    resolutions = {
+        "1K": 1024,
+        "2K": 2048,
+        "4K": 4096,
+        "8K": 8192,
+    }
+
+
+class FLUX3(VisualFalModel):
+    """FLUX 3 image edit. Resolution labels are square-pixel tiers."""
+
+    display_name = "FLUX 3"
+    use_resolution_aspect_ratio = True
+    image_urls_parameter = "image_urls"
+    prompt_expansion_parameter = "enable_prompt_expansion"
+    aspect_ratios = [
+        "21:9",
+        "2:1",
+        "16:9",
+        "3:2",
+        "7:5",
+        "4:3",
+        "5:4",
+        "1:1",
+        "4:5",
+        "3:4",
+        "5:7",
+        "2:3",
+        "9:16",
+        "1:2",
+    ]
+    resolutions = {
+        "768sq": 768,
+        "1k": 1024,
+        "1.5k": 1536,
+        "2k": 2048,
+        "4k": 4096,
+    }
+
+
+class FLUX31(FLUX3):
+    """FLUX 3.1 image edit. Drops the sub-1k tiers."""
+
+    display_name = "FLUX 3.1"
+    resolutions = {
+        "1k": 1024,
+        "2k": 2048,
+        "4k": 4096,
+    }
+
+
+class FLUX3Klein(VisualFalModel):
+    """FLUX.3 Klein image edit.
+
+    Uses a free ``image_size`` like FLUX.2 Klein, without the older CNS
+    sampler knobs.
+    """
+
+    display_name = "FLUX.3 Klein"
+    size_parameter = "image_size"
+    image_urls_parameter = "image_urls"
+    prompt_expansion_parameter = "enable_prompt_expansion"
+
+
+class MuseImage2(VisualFalModel):
+    """Meta Muse Image 2."""
+
+    display_name = "Muse Image 2"
+    size_parameter = "image_size"
+    image_urls_parameter = "image_urls"
+
+
+class FLUX31Fast(FLUX31):
+    """FLUX 3.1 Fast image edit. Same size options as FLUX 3.1."""
+
+    display_name = "FLUX 3.1 Fast"
+
+
+class MiniMaxH3Image(VisualFalModel):
+    """MiniMax H3 Image edit."""
+
+    display_name = "MiniMax H3 Image"
+    size_parameter = "image_size"
+    image_urls_parameter = "image_urls"
+
+
+class MAIImage27(VisualFalModel):
+    """Microsoft MAI-Image 2.7. Quality is a 1K/2K tier, not a pixel size."""
+
+    display_name = "MAI Image 2.7"
+    use_resolution_aspect_ratio = True
+    emit_aspect_ratio = False
+    image_urls_parameter = "image_urls"
+    resolutions = {
+        "1K": 1024,
+        "2K": 2048,
+    }

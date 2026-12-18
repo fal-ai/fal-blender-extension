@@ -73,7 +73,7 @@ class FalGenerate3DPropertyGroup(bpy.types.PropertyGroup):
         ),
         default=30000,
         min=48,
-        max=2_000_000,
+        max=5_000_000,
     )
 
     # Shared: seed. -1 = leave unset (server picks randomly).

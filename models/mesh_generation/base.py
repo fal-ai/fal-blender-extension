@@ -6,8 +6,13 @@ from ...utils import path_to_data_uri
 from ..base import FalModel
 
 __all__ = [
+    "Hyper3DLowPolyModel",
+    "Hunyuan3DV36Model",
     "MeshyV6PreviewModel",
+    "MeshyV75Model",
     "RodinV25Model",
+    "TripoH35Model",
+    "TripoP2Model",
 ]
 
 
@@ -163,6 +168,125 @@ class TripoH31Model(MeshGenerationModel):
         "geometry_quality": "geometry_quality",
         "texture_quality": "texture_quality",
     }
+
+
+class Hunyuan3DV36Model(MeshGenerationModel):
+    """Hunyuan 3D v3.6.
+
+    v3.6 takes ``image_url`` (v3.1 used ``input_image_url``) and names the
+    PBR toggle ``enable_pbr``. Face count is a hard 1k–2M range.
+    """
+
+    display_name = "Hunyuan 3D v3.6"
+    image_url_parameter = "image_url"
+    generate_materials_parameter = "enable_pbr"
+    face_count_range = (1_000, 2_000_000)
+    ui_parameter_map = {
+        "face_count": "face_count",
+        "hunyuan_generate_type": "generate_type",
+    }
+
+
+class MeshyV75Model(MeshGenerationModel):
+    """Meshy 7.5 shared controls.
+
+    Text-to-3D adds ``mode``; image-to-3D adds ``symmetry_mode``. Those are
+    declared on the concrete task classes so the panel only shows the
+    control the selected endpoint accepts.     Polygon budget matches the
+    schema (100–300k). ``target_polycount`` is only applied when remeshing
+    is on, so the face-count slider turns remesh on. Materials go out as
+    ``enable_pbr``.
+    """
+
+    display_name = "Meshy v7.5"
+    image_url_parameter = "image_url"
+    generate_materials_parameter = "enable_pbr"
+    face_count_range = (100, 300_000)
+    static_parameters = {
+        "should_remesh": True,
+        "topology": "triangle",
+    }
+    ui_parameter_map = {
+        "face_count": "target_polycount",
+        "pose_mode": "pose_mode",
+        "texture_prompt": "texture_prompt",
+        "auto_size": "auto_size",
+    }
+
+
+class TripoH35Model(MeshGenerationModel):
+    """Tripo H3.5.
+
+    Same quality knobs as H3.1 except quad topology, which this generation
+    dropped. Face limit runs from 1k to 5M.
+    """
+
+    display_name = "Tripo H3.5"
+    image_url_parameter = "image_url"
+    generate_materials_parameter = "pbr"
+    static_parameters: ClassVar[dict[str, Any]] = {"texture": True, "pbr": True}
+    face_count_range = (1_000, 5_000_000)
+    ui_parameter_map = {
+        "face_count": "face_limit",
+        "seed": "model_seed",
+        "texture_seed": "texture_seed",
+        "auto_size": "auto_size",
+        "geometry_quality": "geometry_quality",
+        "texture_quality": "texture_quality",
+    }
+
+
+class TripoP2Model(MeshGenerationModel):
+    """Tripo P2.
+
+    Low-poly successor to P1, with the H-series texture and topology
+    controls. Face limit is 48–50k.
+    """
+
+    display_name = "Tripo P2"
+    image_url_parameter = "image_url"
+    generate_materials_parameter = "pbr"
+    static_parameters: ClassVar[dict[str, Any]] = {"texture": True, "pbr": True}
+    face_count_range = (48, 50_000)
+    ui_parameter_map = {
+        "face_count": "face_limit",
+        "seed": "model_seed",
+        "texture_seed": "texture_seed",
+        "quad": "quad",
+        "auto_size": "auto_size",
+        "texture_quality": "texture_quality",
+    }
+
+
+class Hyper3DLowPolyModel(MeshGenerationModel):
+    """Hyper3D Low Poly.
+
+    A separate Rodin product aimed at game-ready meshes (200–10k faces).
+    The shared materials toggle maps onto the ``material`` enum, and the
+    quad toggle maps onto ``mesh_mode``. Geometry is always requested as
+    GLB so the importer can place it.
+    """
+
+    display_name = "Hyper3D Low Poly"
+    image_urls_parameter = "image_urls"
+    face_count_range = (200, 10_000)
+    static_parameters: ClassVar[dict[str, Any]] = {"geometry_file_format": "glb"}
+    ui_parameter_map = {
+        "face_count": "face_count",
+        # Listed so the panel shows the toggle. ``parameters`` rewrites it
+        # into the ``mesh_mode`` enum instead of forwarding the bool.
+        "quad": "mesh_mode",
+    }
+
+    @classmethod
+    def parameters(cls, **kwargs: Any) -> dict[str, Any]:
+        kwargs = dict(kwargs)
+        quad = bool(kwargs.pop("quad", False))
+        params = super().parameters(**kwargs)
+        params.pop("mesh_mode", None)
+        params["mesh_mode"] = "Quad" if quad else "Raw"
+        params["material"] = "PBR" if kwargs.get("generate_materials", True) else "None"
+        return params
 
 
 class RodinV25Model(MeshGenerationModel):

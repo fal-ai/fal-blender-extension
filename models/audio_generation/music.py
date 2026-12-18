@@ -8,6 +8,9 @@ __all__ = [
     "MiniMaxMusicGenerationModel",
     "StableAudio25MusicGenerationModel",
     "CassetteAIMusicGenerationModel",
+    "MiniMaxMusic3GenerationModel",
+    "StableAudio3MusicGenerationModel",
+    "Lyria35MusicGenerationModel",
 ]
 
 
@@ -67,6 +70,50 @@ class StableAudio25MusicGenerationModel(MusicGenerationModel):
         if duration:
             params["seconds_total"] = min(int(duration), 190)
         return params
+
+
+class MiniMaxMusic3GenerationModel(MusicGenerationModel):
+    """MiniMax Music 3.
+
+    Lyrics are required. With no lyrics field in the panel, an instrumental
+    marker is sent so a style prompt still generates. Override ``lyrics``
+    from Advanced Parameters when the track should be sung.
+    """
+
+    endpoint = "minimax/music-3"
+    display_name = "MiniMax Music 3"
+
+    @classmethod
+    def parameters(cls, **kwargs: Any) -> dict[str, Any]:
+        params: dict[str, Any] = {"prompt": kwargs.get("prompt", "")}
+        lyrics = kwargs.get("lyrics")
+        params["lyrics"] = lyrics if lyrics else "[Instrumental]"
+        duration = kwargs.get("duration")
+        if duration:
+            params["duration"] = max(1.0, min(float(duration), 300.0))
+        return params
+
+
+class StableAudio3MusicGenerationModel(MusicGenerationModel):
+    """Stable Audio 3 medium text-to-audio model."""
+
+    endpoint = "fal-ai/stable-audio-3/medium/text-to-audio"
+    display_name = "Stable Audio 3"
+
+    @classmethod
+    def parameters(cls, **kwargs: Any) -> dict[str, Any]:
+        params: dict[str, Any] = {"prompt": kwargs.get("prompt", "")}
+        duration = kwargs.get("duration")
+        if duration:
+            params["duration"] = max(1.0, min(float(duration), 380.0))
+        return params
+
+
+class Lyria35MusicGenerationModel(MusicGenerationModel):
+    """Google Lyria 3.5. Prompt only; duration is chosen by the model."""
+
+    endpoint = "google/lyria-3.5"
+    display_name = "Lyria 3.5"
 
 
 class CassetteAIMusicGenerationModel(MusicGenerationModel):

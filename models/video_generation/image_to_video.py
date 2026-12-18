@@ -3,20 +3,36 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 from .base import (
+    Flux3MaxVideoModel,
+    Flux31FastVideoModel,
+    Flux31VideoModel,
+    GeminiOmniFlash12VideoModel,
     KlingV3ProVideoModel,
     KlingV3StandardVideoModel,
+    KlingV4FlashVideoModel,
+    KlingV4VideoModel,
+    KlingV45PreviewVideoModel,
     LTX2DistilledVideoModel,
     LTX2VideoModel,
     LTX23DistilledVideoModel,
     LTX23VideoModel,
+    LTX25FastVideoModel,
+    LTX25ProVideoModel,
+    MiniMaxH3MaxTurboVideoModel,
+    MiniMaxH3MaxVideoModel,
+    MiniMaxH3VideoModel,
     Seedance20FastVideoModel,
     Seedance20VideoModel,
+    Seedance25FlashVideoModel,
+    Seedance25VideoModel,
     Veo31FastVideoModel,
     Veo31VideoModel,
     VideoFalModel,
     Wan22TurboVideoModel,
     Wan22VideoModel,
     Wan27VideoModel,
+    Wan30PrimeVideoModel,
+    Wan30VideoModel,
 )
 
 __all__ = [
@@ -34,6 +50,22 @@ __all__ = [
     "LTX23ImageToVideoModel",
     "LTX23DistilledImageToVideoModel",
     "Wan27ImageToVideoModel",
+    "Seedance25ImageToVideoModel",
+    "Seedance25FlashImageToVideoModel",
+    "KlingV4ImageToVideoModel",
+    "KlingV4FlashImageToVideoModel",
+    "KlingV45PreviewImageToVideoModel",
+    "Wan30ImageToVideoModel",
+    "Wan30PrimeImageToVideoModel",
+    "LTX25ProImageToVideoModel",
+    "LTX25FastImageToVideoModel",
+    "MiniMaxH3ImageToVideoModel",
+    "MiniMaxH3MaxImageToVideoModel",
+    "MiniMaxH3MaxTurboImageToVideoModel",
+    "GeminiOmniFlash12ImageToVideoModel",
+    "Flux31ImageToVideoModel",
+    "Flux31FastImageToVideoModel",
+    "Flux3MaxImageToVideoModel",
 ]
 
 
@@ -136,3 +168,119 @@ class Wan27ImageToVideoModel(ImageToVideoModel, Wan27VideoModel):
     endpoint = "fal-ai/wan/v2.7/image-to-video"
     # Wan 2.7 i2v infers aspect_ratio from the image but still accepts resolution.
     emit_aspect_ratio = False
+
+
+class Seedance25ImageToVideoModel(ImageToVideoModel, Seedance25VideoModel):
+    """Seedance 2.5 image-to-video model.
+
+    The endpoint only accepts aspect_ratio ``auto`` (it follows the still).
+    """
+
+    endpoint = "bytedance/seedance-2.5/image-to-video"
+    emit_aspect_ratio = False
+
+
+class Seedance25FlashImageToVideoModel(ImageToVideoModel, Seedance25FlashVideoModel):
+    """Seedance 2.5 Flash image-to-video model."""
+
+    endpoint = "bytedance/seedance-2.5/flash/image-to-video"
+    emit_aspect_ratio = False
+
+
+class KlingV4ImageToVideoModel(ImageToVideoModel, KlingV4VideoModel):
+    """Kling 4.0 image-to-video model."""
+
+    endpoint = "kling/v4/image-to-video"
+    image_url_parameter = "start_image_url"
+    emit_aspect_ratio = False
+
+
+class KlingV4FlashImageToVideoModel(ImageToVideoModel, KlingV4FlashVideoModel):
+    """Kling 4.0 Flash image-to-video model."""
+
+    endpoint = "kling/v4/flash/image-to-video"
+    image_url_parameter = "start_image_url"
+    emit_aspect_ratio = False
+
+
+class KlingV45PreviewImageToVideoModel(ImageToVideoModel, KlingV45PreviewVideoModel):
+    """Kling 4.5 Preview image-to-video model."""
+
+    endpoint = "kling/v4.5-preview/image-to-video"
+    image_url_parameter = "start_image_url"
+    emit_aspect_ratio = False
+
+
+class Wan30ImageToVideoModel(ImageToVideoModel, Wan30VideoModel):
+    """Wan 3.0 image-to-video model."""
+
+    endpoint = "alibaba/wan-3.0/image-to-video"
+    image_url_parameter = "start_image_url"
+
+
+class Wan30PrimeImageToVideoModel(ImageToVideoModel, Wan30PrimeVideoModel):
+    """Wan 3.0 Prime image-to-video model."""
+
+    endpoint = "alibaba/wan-3.0-prime/image-to-video"
+    image_url_parameter = "start_image_url"
+
+
+class LTX25ProImageToVideoModel(ImageToVideoModel, LTX25ProVideoModel):
+    """LTX 2.5 Pro image-to-video model."""
+
+    endpoint = "lightricks/ltx-2.5/image-to-video/pro"
+
+
+class LTX25FastImageToVideoModel(ImageToVideoModel, LTX25FastVideoModel):
+    """LTX 2.5 Fast image-to-video model."""
+
+    endpoint = "lightricks/ltx-2.5/image-to-video/fast"
+
+
+class MiniMaxH3ImageToVideoModel(ImageToVideoModel, MiniMaxH3VideoModel):
+    """MiniMax H3 image-to-video model."""
+
+    endpoint = "minimax/h3/image-to-video"
+    emit_aspect_ratio = False
+
+
+class MiniMaxH3MaxImageToVideoModel(ImageToVideoModel, MiniMaxH3MaxVideoModel):
+    """MiniMax H3 Max image-to-video model."""
+
+    endpoint = "minimax/h3-max/image-to-video"
+    emit_aspect_ratio = False
+
+
+class MiniMaxH3MaxTurboImageToVideoModel(
+    ImageToVideoModel, MiniMaxH3MaxTurboVideoModel
+):
+    """MiniMax H3 Max Turbo image-to-video model."""
+
+    endpoint = "minimax/h3-max-turbo/image-to-video"
+    emit_aspect_ratio = False
+
+
+class GeminiOmniFlash12ImageToVideoModel(
+    ImageToVideoModel, GeminiOmniFlash12VideoModel
+):
+    """Gemini Omni Flash 1.2 image-to-video model."""
+
+    endpoint = "google/gemini-omni-flash/v1.2/image-to-video"
+
+
+class Flux31ImageToVideoModel(ImageToVideoModel, Flux31VideoModel):
+    """FLUX 3.1 image-to-video model."""
+
+    endpoint = "blackforestlabs/flux-3.1/image-to-video"
+
+
+class Flux31FastImageToVideoModel(ImageToVideoModel, Flux31FastVideoModel):
+    """FLUX 3.1 Fast image-to-video model."""
+
+    endpoint = "blackforestlabs/flux-3.1/fast/image-to-video"
+
+
+class Flux3MaxImageToVideoModel(ImageToVideoModel, Flux3MaxVideoModel):
+    """FLUX 3 Max image-to-video model."""
+
+    endpoint = "blackforestlabs/flux-3-max/image-to-video"

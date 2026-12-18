@@ -40,6 +40,11 @@ Generate a textured 3D mesh from a prompt. Exposes endpoint-specific controls (f
 | [Hunyuan 3D v3.1 Rapid](https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/rapid/text-to-3d) | Quick turnaround, geometry-only toggle |
 | [Tripo P1](https://fal.ai/models/tripo3d/p1/text-to-3d) | Low-poly friendly, 48–20k face budget |
 | [Tripo H3.1](https://fal.ai/models/tripo3d/h3.1/text-to-3d) | Quad topology option, real-world auto-sizing, separate texture-seed |
+| [Meshy 7.5](https://fal.ai/models/meshy/v7.5/text-to-3d) | Newer Meshy, 100–300k faces, pose hints, auto-size |
+| [Hunyuan 3D v3.6](https://fal.ai/models/hunyuan-3d/v3.6/text-to-3d) | Newer Hunyuan, 1k–2M faces, PBR and geometry-only |
+| [Tripo P2](https://fal.ai/models/tripo3d/p2/text-to-3d) | Newer low-poly Tripo, quad topology, 48–50k faces |
+| [Tripo H3.5](https://fal.ai/models/tripo3d/h3.5/text-to-3d) | Newer high-detail Tripo, up to 5M faces |
+| [Hyper3D Low Poly](https://fal.ai/models/hyper3d/lowpoly/text-to-3d) | Game-ready meshes, 200–10k faces |
 
 #### Image-to-3D
 
@@ -52,6 +57,11 @@ Same endpoints, but conditioned on a source image (file on disk or current rende
 | [Hunyuan 3D v3.1 Rapid](https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d) | Geometry-only option |
 | [Tripo P1](https://fal.ai/models/tripo3d/p1/image-to-3d) | Low-poly |
 | [Tripo H3.1](https://fal.ai/models/tripo3d/h3.1/image-to-3d) | Orientation + texture-alignment controls for image-to-3D |
+| [Meshy 7.5](https://fal.ai/models/meshy/v7.5/image-to-3d) | Symmetry and pose hints |
+| [Hunyuan 3D v3.6](https://fal.ai/models/hunyuan-3d/v3.6/image-to-3d) | PBR and geometry-only |
+| [Tripo P2](https://fal.ai/models/tripo3d/p2/image-to-3d) | Quad topology, 48–50k faces |
+| [Tripo H3.5](https://fal.ai/models/tripo3d/h3.5/image-to-3d) | Orientation + texture alignment, up to 5M faces |
+| [Hyper3D Low Poly](https://fal.ai/models/hyper3d/lowpoly/image-to-3d) | Game-ready meshes from a reference image |
 
 ---
 
@@ -105,6 +115,7 @@ Renders a Mist depth pass, then generates an AI image guided by scene depth. Gre
 |----------|-------|
 | [Z-Image Turbo (ControlNet)](https://fal.ai/models/fal-ai/z-image/turbo/controlnet) | Fast, general-purpose |
 | [FLUX.1 \[dev\] (ControlNet)](https://fal.ai/models/fal-ai/flux-general) | Higher quality, slower |
+| [Iris-Z](https://fal.ai/models/speridlabs/iris-z/depth-to-image) | Depth-map painting at 512 or 1024 |
 
 #### Edge-to-Image
 
@@ -132,6 +143,18 @@ Renders a Freestyle line drawing (optionally with object-name labels overlaid) a
 | [GPT Image 2](https://fal.ai/models/openai/gpt-image-2/edit) | OpenAI's latest image-edit |
 | [Seedream 4.5](https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/edit) | ByteDance's image-edit |
 | [Seedream 5 Lite](https://fal.ai/models/fal-ai/bytedance/seedream/v5/lite/edit) | ByteDance's image-edit, lite variant |
+| [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/edit) | Newer Google image-edit, up to 8K |
+| [Seedream 5.5](https://fal.ai/models/bytedance/seedream/v5.5/edit) | Newer Seedream edit |
+| [Seedream 5.0 Pro](https://fal.ai/models/bytedance/seedream/v5/pro/edit) | Seedream 5 Pro edit |
+| [GPT Image 2.6 Flare](https://fal.ai/models/openai/gpt-image-2.6/flare/edit) | Newer OpenAI image-edit |
+| [GPT Image 2.6 Sunburst](https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit) | Newer OpenAI image-edit |
+| [FLUX 3](https://fal.ai/models/blackforestlabs/flux-3/edit-image) | Black Forest Labs image edit |
+| [FLUX 3.1](https://fal.ai/models/blackforestlabs/flux-3.1/edit-image) | Newer FLUX image edit |
+| [FLUX 3.1 Fast](https://fal.ai/models/blackforestlabs/flux-3.1/fast/edit-image) | Faster FLUX 3.1 edit |
+| [FLUX.3 Klein](https://fal.ai/models/blackforestlabs/flux-3/klein/edit-image) | Newer Klein edit |
+| [Muse Image 2](https://fal.ai/models/meta/muse-image-2/edit) | Meta image edit |
+| [MAI Image 2.7](https://fal.ai/models/microsoft/mai-image-2.7/edit) | Microsoft image edit |
+| [MiniMax H3 Image](https://fal.ai/models/minimax/h3-image/edit) | MiniMax image edit |
 
 #### Render-to-Image (Refine)
 
@@ -149,6 +172,18 @@ Renders the scene normally and refines the result with img2img or an edit model.
 | [Z-Image Turbo](https://fal.ai/models/fal-ai/z-image/turbo/image-to-image) | Img2img with strength control, fast |
 | [FLUX.1 \[dev\]](https://fal.ai/models/fal-ai/flux/dev/image-to-image) | Img2img with strength control |
 | [FLUX.2 Klein 9B](https://fal.ai/models/fal-ai/flux-2/klein/9b/edit) | Img2img with strength control |
+| [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/edit) | Newer Google image-edit, up to 8K |
+| [Seedream 5.5](https://fal.ai/models/bytedance/seedream/v5.5/edit) | Newer Seedream edit |
+| [Seedream 5.0 Pro](https://fal.ai/models/bytedance/seedream/v5/pro/edit) | Seedream 5 Pro edit |
+| [GPT Image 2.6 Flare](https://fal.ai/models/openai/gpt-image-2.6/flare/edit) | Newer OpenAI image-edit |
+| [GPT Image 2.6 Sunburst](https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit) | Newer OpenAI image-edit |
+| [FLUX 3](https://fal.ai/models/blackforestlabs/flux-3/edit-image) | Black Forest Labs image edit |
+| [FLUX 3.1](https://fal.ai/models/blackforestlabs/flux-3.1/edit-image) | Newer FLUX image edit |
+| [FLUX 3.1 Fast](https://fal.ai/models/blackforestlabs/flux-3.1/fast/edit-image) | Faster FLUX 3.1 edit |
+| [FLUX.3 Klein](https://fal.ai/models/blackforestlabs/flux-3/klein/edit-image) | Newer Klein edit |
+| [Muse Image 2](https://fal.ai/models/meta/muse-image-2/edit) | Meta image edit |
+| [MAI Image 2.7](https://fal.ai/models/microsoft/mai-image-2.7/edit) | Microsoft image edit |
+| [MiniMax H3 Image](https://fal.ai/models/minimax/h3-image/edit) | MiniMax image edit |
 
 ---
 
@@ -240,6 +275,7 @@ Generate sound effects from a text description.
 |----------|-------|
 | [ElevenLabs Sound Effects v2](https://fal.ai/models/fal-ai/elevenlabs/sound-effects/v2) | |
 | [CassetteAI SFX](https://fal.ai/models/cassetteai/sound-effects-generator) | |
+| [Stable Audio 3 SFX](https://fal.ai/models/fal-ai/stable-audio-3/small/sfx/text-to-audio) | Up to 120 seconds |
 
 #### Text-to-Music
 
@@ -251,6 +287,9 @@ Generate music from a text prompt with duration control.
 | [MiniMax Music 2.6](https://fal.ai/models/fal-ai/minimax-music/v2.6) | |
 | [Stable Audio 2.5](https://fal.ai/models/fal-ai/stable-audio-25/text-to-audio) | |
 | [CassetteAI Music](https://fal.ai/models/cassetteai/music-generator) | |
+| [MiniMax Music 3](https://fal.ai/models/minimax/music-3) | Newer MiniMax music. Sends an instrumental lyric unless Advanced Parameters sets `lyrics` |
+| [Stable Audio 3](https://fal.ai/models/fal-ai/stable-audio-3/medium/text-to-audio) | Up to about 6 minutes |
+| [Lyria 3.5](https://fal.ai/models/google/lyria-3.5) | Google music. Duration is chosen by the model |
 
 ---
 
@@ -282,6 +321,22 @@ Generate a video clip directly from a prompt.
 | [Wan 2.2 Turbo](https://fal.ai/models/fal-ai/wan/v2.2-a14b/text-to-video/turbo) | Faster |
 | [Wan 2.7](https://fal.ai/models/fal-ai/wan/v2.7/text-to-video) | Newer |
 | [Sora 2](https://fal.ai/models/fal-ai/sora-2/text-to-video) | OpenAI |
+| [Seedance 2.5](https://fal.ai/models/bytedance/seedance-2.5/text-to-video) | Up to 30s, 4K |
+| [Seedance 2.5 Flash](https://fal.ai/models/bytedance/seedance-2.5/flash/text-to-video) | Faster Seedance 2.5, up to 720p |
+| [Kling 4.0](https://fal.ai/models/kling/v4/text-to-video) | 3–30s, up to 4K |
+| [Kling 4.0 Flash](https://fal.ai/models/kling/v4/flash/text-to-video) | Faster Kling 4, 720p, 3–20s |
+| [Kling 4.5 Preview](https://fal.ai/models/kling/v4.5-preview/text-to-video) | 3–45s, 480p or 1080p |
+| [Wan 3.0](https://fal.ai/models/alibaba/wan-3.0/text-to-video) | 2–30s, up to 1080p |
+| [Wan 3.0 Prime](https://fal.ai/models/alibaba/wan-3.0-prime/text-to-video) | Higher-tier Wan 3.0 |
+| [LTX 2.5 Pro](https://fal.ai/models/lightricks/ltx-2.5/text-to-video/pro) | 6/8/10s, up to 1080p |
+| [LTX 2.5 Fast](https://fal.ai/models/lightricks/ltx-2.5/text-to-video/fast) | Up to 20s and 4K |
+| [MiniMax H3](https://fal.ai/models/minimax/h3/text-to-video) | 5–15s, up to 4K |
+| [MiniMax H3 Max](https://fal.ai/models/minimax/h3-max/text-to-video) | Up to 15s at 1080p |
+| [MiniMax H3 Max Turbo](https://fal.ai/models/minimax/h3-max-turbo/text-to-video) | Faster H3 Max |
+| [Gemini Omni Flash 1.2](https://fal.ai/models/google/gemini-omni-flash/v1.2/text-to-video) | 3–15s, up to 4K |
+| [FLUX 3.1](https://fal.ai/models/blackforestlabs/flux-3.1/text-to-video) | 5–20s, up to 4K |
+| [FLUX 3.1 Fast](https://fal.ai/models/blackforestlabs/flux-3.1/fast/text-to-video) | Faster FLUX 3.1 video |
+| [FLUX 3 Max](https://fal.ai/models/blackforestlabs/flux-3-max/text-to-video) | Highest FLUX video tier |
 
 #### Image-to-Video
 
@@ -302,6 +357,22 @@ Animate a still image. Same catalog of video endpoints (those that support image
 | [Wan 2.2](https://fal.ai/models/fal-ai/wan/v2.2-a14b/image-to-video) | |
 | [Wan 2.2 Turbo](https://fal.ai/models/fal-ai/wan/v2.2-a14b/image-to-video/turbo) | Faster |
 | [Wan 2.7](https://fal.ai/models/fal-ai/wan/v2.7/image-to-video) | Newer |
+| [Seedance 2.5](https://fal.ai/models/bytedance/seedance-2.5/image-to-video) | Aspect follows the still, up to 4K |
+| [Seedance 2.5 Flash](https://fal.ai/models/bytedance/seedance-2.5/flash/image-to-video) | Faster, up to 720p |
+| [Kling 4.0](https://fal.ai/models/kling/v4/image-to-video) | 3–30s, up to 4K |
+| [Kling 4.0 Flash](https://fal.ai/models/kling/v4/flash/image-to-video) | 720p, 3–20s |
+| [Kling 4.5 Preview](https://fal.ai/models/kling/v4.5-preview/image-to-video) | 3–45s |
+| [Wan 3.0](https://fal.ai/models/alibaba/wan-3.0/image-to-video) | 2–30s |
+| [Wan 3.0 Prime](https://fal.ai/models/alibaba/wan-3.0-prime/image-to-video) | Higher-tier Wan 3.0 |
+| [LTX 2.5 Pro](https://fal.ai/models/lightricks/ltx-2.5/image-to-video/pro) | 6/8/10s |
+| [LTX 2.5 Fast](https://fal.ai/models/lightricks/ltx-2.5/image-to-video/fast) | Up to 20s and 4K |
+| [MiniMax H3](https://fal.ai/models/minimax/h3/image-to-video) | Up to 4K |
+| [MiniMax H3 Max](https://fal.ai/models/minimax/h3-max/image-to-video) | Up to 1080p |
+| [MiniMax H3 Max Turbo](https://fal.ai/models/minimax/h3-max-turbo/image-to-video) | Faster H3 Max |
+| [Gemini Omni Flash 1.2](https://fal.ai/models/google/gemini-omni-flash/v1.2/image-to-video) | 3–15s, up to 4K |
+| [FLUX 3.1](https://fal.ai/models/blackforestlabs/flux-3.1/image-to-video) | 5–20s, up to 4K |
+| [FLUX 3.1 Fast](https://fal.ai/models/blackforestlabs/flux-3.1/fast/image-to-video) | Faster FLUX 3.1 video |
+| [FLUX 3 Max](https://fal.ai/models/blackforestlabs/flux-3-max/image-to-video) | Highest FLUX video tier |
 
 ---
 
@@ -327,6 +398,8 @@ Upscale a video file on disk or from the VSE.
 |----------|-------|
 | [SeedVR2 9B](https://fal.ai/models/fal-ai/seedvr/upscale/video) | |
 | [Topaz Video](https://fal.ai/models/fal-ai/topaz/upscale/video) | |
+| [Topaz Video Precision](https://fal.ai/models/topaz/upscale/video/precision) | Newer Topaz precision upscale |
+| [LTX 2.5](https://fal.ai/models/lightricks/ltx-2.5/upscale) | Upscales to 1080p (override `resolution` with `4k` or `8k` in Advanced Parameters) |
 
 ---
 

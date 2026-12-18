@@ -1,23 +1,33 @@
 from __future__ import annotations
 
 from .base import (
+    Hyper3DLowPolyModel,
     Hunyuan3DV31ProModel,
     Hunyuan3DV31RapidModel,
+    Hunyuan3DV36Model,
     MeshGenerationModel,
     MeshyV6PreviewModel,
+    MeshyV75Model,
     RodinV25Model,
     TripoH31Model,
+    TripoH35Model,
     TripoP1Model,
+    TripoP2Model,
 )
 
 __all__ = [
     "ImageTo3DModel",
     "MeshyV6PreviewImageTo3DModel",
+    "MeshyV75ImageTo3DModel",
     "Hunyuan3DV31ProImageTo3DModel",
     "Hunyuan3DV31RapidImageTo3DModel",
+    "Hunyuan3DV36ImageTo3DModel",
     "TripoP1ImageTo3DModel",
+    "TripoP2ImageTo3DModel",
     "TripoH31ImageTo3DModel",
+    "TripoH35ImageTo3DModel",
     "RodinV25ImageTo3DModel",
+    "Hyper3DLowPolyImageTo3DModel",
 ]
 
 
@@ -62,6 +72,39 @@ class TripoH31ImageTo3DModel(ImageTo3DModel, TripoH31Model):
     }
 
 
+class MeshyV75ImageTo3DModel(ImageTo3DModel, MeshyV75Model):
+    """Meshy 7.5 image-to-3D model."""
+
+    endpoint = "meshy/v7.5/image-to-3d"
+    ui_parameter_map = {
+        **MeshyV75Model.ui_parameter_map,
+        "symmetry_mode": "symmetry_mode",
+    }
+
+
+class Hunyuan3DV36ImageTo3DModel(ImageTo3DModel, Hunyuan3DV36Model):
+    """Hunyuan 3D v3.6 image-to-3D model."""
+
+    endpoint = "hunyuan-3d/v3.6/image-to-3d"
+
+
+class TripoP2ImageTo3DModel(ImageTo3DModel, TripoP2Model):
+    """Tripo P2 image-to-3D model."""
+
+    endpoint = "tripo3d/p2/image-to-3d"
+
+
+class TripoH35ImageTo3DModel(ImageTo3DModel, TripoH35Model):
+    """Tripo H3.5 image-to-3D model."""
+
+    endpoint = "tripo3d/h3.5/image-to-3d"
+    ui_parameter_map = {
+        **TripoH35Model.ui_parameter_map,
+        "orientation": "orientation",
+        "texture_alignment": "texture_alignment",
+    }
+
+
 class RodinV25ImageTo3DModel(ImageTo3DModel, RodinV25Model):
     """Hyper3D Rodin v2.5 image-to-3D model.
 
@@ -75,3 +118,9 @@ class RodinV25ImageTo3DModel(ImageTo3DModel, RodinV25Model):
         "rodin_use_original_alpha": "use_original_alpha",
         "rodin_preview_render": "preview_render",
     }
+
+
+class Hyper3DLowPolyImageTo3DModel(ImageTo3DModel, Hyper3DLowPolyModel):
+    """Hyper3D Low Poly image-to-3D model."""
+
+    endpoint = "hyper3d/lowpoly/image-to-3d"

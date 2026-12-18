@@ -8,22 +8,33 @@ import os
 import bpy
 from mathutils import Matrix, Vector
 
+from ...models.video_generation.camera_controls import H3MaxCameraControlVideoModel
+from .utils import IMAGE_CARD_NAME, is_image_card
+
 FOV_TOLERANCE_DEGREES = 5.0
-IMAGE_CARD_NAME = "fal Image Card"
 _RAYS_PER_SIDE = 24
 
 
 def sample_camera_poses(scene: bpy.types.Scene) -> list[list[list[float]]]:
-    """Camera ``matrix_world`` (row-major 4x4) at every frame in the scene range.
+    """Camera ``matrix_world`` (row-major 4x4) along the scene frame range.
 
-    Moves the current frame; the caller restores it.
+    One pose per frame when that fits the endpoint (2–2048). Longer ranges
+    keep the first and last frame and sample evenly in between. Moves the
+    current frame; the caller restores it.
     """
     camera = scene.camera
+    frames = H3MaxCameraControlVideoModel.select_pose_frames(
+        scene.frame_start, scene.frame_end
+    )
     poses = []
-    for frame in range(scene.frame_start, scene.frame_end + 1):
+    for frame in frames:
         scene.frame_set(frame)
+        # Object/parent scale would leave a non-orthonormal 3x3, which fails
+        # the server's rotation check.
+        location, rotation, _ = camera.matrix_world.decompose()
+        pose = Matrix.LocRotScale(location, rotation, None)
         # 5 decimals: ~1e-5 error, far inside the server's 1e-3 rotation check.
-        poses.append([[round(v, 5) for v in row] for row in camera.matrix_world])
+        poses.append([[round(v, 5) for v in row] for row in pose])
     return poses
 
 
@@ -61,7 +72,7 @@ def near_depth(scene: bpy.types.Scene, depsgraph: bpy.types.Depsgraph) -> float 
             )
             direction = (rotation @ local).normalized()
             hit, location, _, _, obj, _ = scene.ray_cast(depsgraph, origin, direction)
-            if hit and obj.name == IMAGE_CARD_NAME:
+            if hit and is_image_card(obj):
                 hit, location, *_ = scene.ray_cast(
                     depsgraph, location + direction * 1e-4, direction
                 )
@@ -115,8 +126,8 @@ def place_image_card(scene: bpy.types.Scene, props: bpy.types.PropertyGroup) -> 
     current = scene.frame_current
     scene.frame_set(scene.frame_start)
     location, rotation, _ = camera.matrix_world.decompose()
-    scene.frame_set(current)
     frame = camera.data.view_frame(scene=scene)
+    scene.frame_set(current)
     distance = props.camera_subject_distance
     stretch = distance / abs(frame[0].z)
     size = Vector(
@@ -157,15 +168,21 @@ def camera_problems(context: bpy.types.Context, model) -> list[str]:
     camera = scene.camera
     if camera is None:
         return ["Add a scene camera"]
+    if camera.type != "CAMERA":
+        return ["The scene camera must be a camera object"]
     if camera.data.type != "PERSP":
         return ["The scene camera must be perspective"]
     fps = scene.render.fps / scene.render.fps_base
-    seconds = (scene.frame_end - scene.frame_start + 1) / fps
+    frames = scene.frame_end - scene.frame_start + 1
+    seconds = frames / fps
     if not model.duration_min <= seconds <= model.duration_max:
         return [
             f"Frame range is {seconds:.1f}s; needs "
             f"{model.duration_min}-{model.duration_max}s"
         ]
+    minimum = getattr(model, "pose_count_min", None)
+    if minimum is not None and frames < minimum:
+        return [f"Camera path needs at least {minimum} frames (got {frames})"]
     return []
 
 
@@ -205,7 +222,11 @@ class FAL_OT_MatchModelFov(bpy.types.Operator):
 
     def execute(self, context: bpy.types.Context) -> set[str]:
         camera = context.scene.camera
-        if camera is None or camera.data.type != "PERSP":
+        if (
+            camera is None
+            or camera.type != "CAMERA"
+            or camera.data.type != "PERSP"
+        ):
             self.report({"ERROR"}, "Needs a perspective scene camera")
             return {"CANCELLED"}
         camera.data.sensor_fit = "HORIZONTAL"

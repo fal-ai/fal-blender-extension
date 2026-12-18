@@ -4,10 +4,18 @@ from ..base import VisualFalModel
 from .base import (
     FLUX1Dev,
     FLUX2Klein9B,
+    FLUX3,
+    FLUX3Klein,
+    FLUX31,
+    FLUX31Fast,
     GPTImage2,
     GPTImage15,
+    MAIImage27,
+    MiniMaxH3Image,
+    MuseImage2,
     NanoBanana,
     NanoBanana2,
+    NanoBanana3,
     NanoBananaPro,
     Seedream5Lite,
     Seedream45,
@@ -26,6 +34,18 @@ __all__ = [
     "Seedream45ImageRefinementModel",
     "Seedream5LiteImageRefinementModel",
     "ZImageTurboImageRefinementModel",
+    "NanoBanana3ImageRefinementModel",
+    "FLUX3ImageRefinementModel",
+    "FLUX31ImageRefinementModel",
+    "FLUX3KleinImageRefinementModel",
+    "MuseImage2ImageRefinementModel",
+    "MAIImage27ImageRefinementModel",
+    "FLUX31FastImageRefinementModel",
+    "Seedream55ImageRefinementModel",
+    "Seedream5ProImageRefinementModel",
+    "GPTImage26FlareImageRefinementModel",
+    "GPTImage26SunburstImageRefinementModel",
+    "MiniMaxH3ImageImageRefinementModel",
 ]
 
 
@@ -116,6 +136,82 @@ class FLUX1DevImageRefinementModel(ImageRefinementModel, FLUX1Dev):
         params = super().parameters(**kwargs)
         params["strength"] = kwargs.get("strength", 0.5)
         return params
+
+
+class NanoBanana3ImageRefinementModel(ImageRefinementModel, NanoBanana3):
+    """Image refinement using Nano Banana 3."""
+
+    endpoint = "google/nano-banana-3/edit"
+
+
+class FLUX3ImageRefinementModel(ImageRefinementModel, FLUX3):
+    """Image refinement using FLUX 3."""
+
+    endpoint = "blackforestlabs/flux-3/edit-image"
+
+
+class FLUX31ImageRefinementModel(ImageRefinementModel, FLUX31):
+    """Image refinement using FLUX 3.1."""
+
+    endpoint = "blackforestlabs/flux-3.1/edit-image"
+
+
+class FLUX3KleinImageRefinementModel(ImageRefinementModel, FLUX3Klein):
+    """Image refinement using FLUX.3 Klein."""
+
+    endpoint = "blackforestlabs/flux-3/klein/edit-image"
+
+
+class MuseImage2ImageRefinementModel(ImageRefinementModel, MuseImage2):
+    """Image refinement using Muse Image 2."""
+
+    endpoint = "meta/muse-image-2/edit"
+
+
+class MAIImage27ImageRefinementModel(ImageRefinementModel, MAIImage27):
+    """Image refinement using MAI Image 2.7."""
+
+    endpoint = "microsoft/mai-image-2.7/edit"
+
+
+class FLUX31FastImageRefinementModel(ImageRefinementModel, FLUX31Fast):
+    """Image refinement using FLUX 3.1 Fast."""
+
+    endpoint = "blackforestlabs/flux-3.1/fast/edit-image"
+
+
+class Seedream55ImageRefinementModel(ImageRefinementModel, Seedream45):
+    """Image refinement using Seedream 5.5."""
+
+    endpoint = "bytedance/seedream/v5.5/edit"
+    display_name = "Seedream 5.5"
+
+
+class Seedream5ProImageRefinementModel(ImageRefinementModel, Seedream45):
+    """Image refinement using Seedream 5.0 Pro."""
+
+    endpoint = "bytedance/seedream/v5/pro/edit"
+    display_name = "Seedream 5.0 Pro"
+
+
+class GPTImage26FlareImageRefinementModel(ImageRefinementModel, GPTImage2):
+    """Image refinement using GPT Image 2.6 Flare."""
+
+    endpoint = "openai/gpt-image-2.6/flare/edit"
+    display_name = "GPT Image 2.6 Flare"
+
+
+class GPTImage26SunburstImageRefinementModel(ImageRefinementModel, GPTImage2):
+    """Image refinement using GPT Image 2.6 Sunburst."""
+
+    endpoint = "openai/gpt-image-2.6/sunburst/edit"
+    display_name = "GPT Image 2.6 Sunburst"
+
+
+class MiniMaxH3ImageImageRefinementModel(ImageRefinementModel, MiniMaxH3Image):
+    """Image refinement using MiniMax H3 Image."""
+
+    endpoint = "minimax/h3-image/edit"
 
 
 class FLUX2Klein9BImageRefinementModel(ImageRefinementModel, FLUX2Klein9B):

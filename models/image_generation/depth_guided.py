@@ -7,6 +7,7 @@ __all__ = [
     "DepthGuidedImageGenerationModel",
     "ZImageTurboDepthGuidedImageGenerationModel",
     "FLUX1DevDepthGuidedImageGenerationModel",
+    "IrisZDepthGuidedImageGenerationModel",
 ]
 
 
@@ -49,3 +50,18 @@ class FLUX1DevDepthGuidedImageGenerationModel(
             },
         ]
         return params
+
+
+class IrisZDepthGuidedImageGenerationModel(DepthGuidedImageGenerationModel):
+    """Depth-guided image generation using Iris-Z.
+
+    The depth map is sent as ``depth_image_url``. Output size is a 512 or
+    1024 tier; the endpoint has no aspect-ratio field.
+    """
+
+    endpoint = "speridlabs/iris-z/depth-to-image"
+    display_name = "Iris-Z"
+    image_url_parameter = "depth_image_url"
+    use_resolution_aspect_ratio = True
+    emit_aspect_ratio = False
+    resolutions = {"512": 512, "1024": 1024}

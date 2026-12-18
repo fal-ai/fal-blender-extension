@@ -23,6 +23,22 @@ __all__ = [
     "Sora2VideoModel",
     "WanVACE14BVideoModel",
     "WanFun22A14BVideoModel",
+    "Seedance25VideoModel",
+    "Seedance25FlashVideoModel",
+    "KlingV4VideoModel",
+    "KlingV4FlashVideoModel",
+    "KlingV45PreviewVideoModel",
+    "Wan30VideoModel",
+    "Wan30PrimeVideoModel",
+    "LTX25ProVideoModel",
+    "LTX25FastVideoModel",
+    "MiniMaxH3VideoModel",
+    "MiniMaxH3MaxVideoModel",
+    "MiniMaxH3MaxTurboVideoModel",
+    "GeminiOmniFlash12VideoModel",
+    "Flux31VideoModel",
+    "Flux31FastVideoModel",
+    "Flux3MaxVideoModel",
 ]
 
 
@@ -316,3 +332,220 @@ class WanFun22A14BVideoModel(VisualFalModel):
     """Wan-Fun 2.2 A14B video model."""
 
     display_name = "Wan Fun 2.2 A14B"
+
+
+def _prompt_expansion_mode(enabled: bool) -> str:
+    """MiniMax H3 prompt rewriter: the panel toggle maps onto this enum."""
+    return "balanced" if enabled else "disabled"
+
+
+class _MiniMaxPromptExpansionVideoModel(VideoFalModel):
+    """Shared MiniMax prompt-expansion mapping."""
+
+    @classmethod
+    def parameters(cls, **kwargs: Any) -> dict[str, Any]:
+        params = super().parameters(**kwargs)
+        params["prompt_expansion_mode"] = _prompt_expansion_mode(
+            kwargs.get("enable_prompt_expansion", True)
+        )
+        return params
+
+
+# ---------------------------------------------------------------------------
+# Seedance 2.5 — string seconds "4".."30", up to 4k. Image-to-video forces
+# aspect_ratio "auto", so those concrete classes disable emit_aspect_ratio.
+# ---------------------------------------------------------------------------
+class Seedance25VideoModel(VideoFalModel):
+    """Base model for Seedance 2.5."""
+
+    display_name = "Seedance 2.5"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+    resolutions = {"480p": 480, "720p": 720, "1080p": 1080, "4k": 2160}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_cast = str
+    duration_values = [str(i) for i in range(4, 31)]
+
+
+class Seedance25FlashVideoModel(Seedance25VideoModel):
+    """Seedance 2.5 Flash — 480p/720p only."""
+
+    display_name = "Seedance 2.5 Flash"
+    resolutions = {"480p": 480, "720p": 720}
+
+
+# ---------------------------------------------------------------------------
+# Kling 4.0 — integer seconds. Image-to-video uses start_image_url and
+# infers aspect from the still, so those classes disable emit_aspect_ratio.
+# ---------------------------------------------------------------------------
+class KlingV4VideoModel(VideoFalModel):
+    """Base model for Kling 4.0."""
+
+    display_name = "Kling 4.0"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+    resolutions = {"720p": 720, "1080p": 1080, "4k": 2160}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_cast = int
+    duration_min = 3
+    duration_max = 30
+
+
+class KlingV4FlashVideoModel(KlingV4VideoModel):
+    """Kling 4.0 Flash — 720p, 3–20 seconds."""
+
+    display_name = "Kling 4.0 Flash"
+    resolutions = {"720p": 720}
+    duration_max = 20
+
+
+class KlingV45PreviewVideoModel(VideoFalModel):
+    """Kling 4.5 Preview — 3–45 seconds, 480p draft or 1080p."""
+
+    display_name = "Kling 4.5 Preview"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+    resolutions = {"480p": 480, "1080p": 1080}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_cast = int
+    duration_min = 3
+    duration_max = 45
+
+
+# ---------------------------------------------------------------------------
+# Wan 3.0 — integer seconds 2–30. Image-to-video uses start_image_url.
+# ---------------------------------------------------------------------------
+class Wan30VideoModel(VideoFalModel):
+    """Base model for Wan 3.0."""
+
+    display_name = "Wan 3.0"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["16:9", "4:3", "1:1", "3:4", "9:16"]
+    resolutions = {"480p": 480, "720p": 720, "1080p": 1080}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_cast = int
+    duration_min = 2
+    duration_max = 30
+
+
+class Wan30PrimeVideoModel(Wan30VideoModel):
+    """Wan 3.0 Prime."""
+
+    display_name = "Wan 3.0 Prime"
+
+
+# ---------------------------------------------------------------------------
+# LTX 2.5 — snapped second counts, not num_frames. fps is an enum the scene
+# rate often misses, so it is left at the endpoint default.
+# ---------------------------------------------------------------------------
+class LTX25ProVideoModel(VideoFalModel):
+    """LTX 2.5 Pro."""
+
+    display_name = "LTX 2.5 Pro"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["16:9", "9:16"]
+    resolutions = {"720p": 720, "1080p": 1080}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_values = [6, 8, 10]
+
+
+class LTX25FastVideoModel(VideoFalModel):
+    """LTX 2.5 Fast — longer clips and up to 4K."""
+
+    display_name = "LTX 2.5 Fast"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["16:9", "9:16"]
+    resolutions = {"720p": 720, "1080p": 1080, "1440p": 1440, "2160p": 2160}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_values = [6, 8, 10, 12, 14, 16, 18, 20]
+
+
+# ---------------------------------------------------------------------------
+# MiniMax H3 family. Resolution labels keep the API's capital-P / 2K spellings.
+# Image-to-video has no aspect_ratio, so those classes disable it.
+# ---------------------------------------------------------------------------
+class MiniMaxH3VideoModel(_MiniMaxPromptExpansionVideoModel):
+    """MiniMax H3. Text-to-video duration is 5–15 seconds."""
+
+    display_name = "MiniMax H3"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+    resolutions = {"480P": 480, "768P": 768, "2K": 1440, "4K": 2160}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_cast = int
+    duration_min = 5
+    duration_max = 15
+
+
+class MiniMaxH3MaxVideoModel(_MiniMaxPromptExpansionVideoModel):
+    """MiniMax H3 Max. Duration is about 1–15 seconds."""
+
+    display_name = "MiniMax H3 Max"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+    resolutions = {"480P": 480, "768P": 768, "1080P": 1080}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_cast = int
+    duration_min = 1
+    duration_max = 15
+
+
+class MiniMaxH3MaxTurboVideoModel(MiniMaxH3MaxVideoModel):
+    """MiniMax H3 Max Turbo."""
+
+    display_name = "MiniMax H3 Max Turbo"
+
+
+class GeminiOmniFlash12VideoModel(VideoFalModel):
+    """Gemini Omni Flash 1.2."""
+
+    display_name = "Gemini Omni Flash 1.2"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["16:9", "9:16"]
+    resolutions = {"360p": 360, "720p": 720, "1080p": 1080, "4k": 2160}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_cast = int
+    duration_min = 3
+    duration_max = 15
+
+
+# ---------------------------------------------------------------------------
+# FLUX video. Duration is an integer second from 5 to 20.
+# ---------------------------------------------------------------------------
+class Flux31VideoModel(VideoFalModel):
+    """FLUX 3.1 video."""
+
+    display_name = "FLUX 3.1"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["21:9", "2:1", "16:9", "4:3", "1:1", "3:4", "9:16", "9:21"]
+    resolutions = {"720p": 720, "1080p": 1080, "1440p": 1440, "2160p": 2160}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_values = list(range(5, 21))
+
+
+class Flux31FastVideoModel(Flux31VideoModel):
+    """FLUX 3.1 Fast video."""
+
+    display_name = "FLUX 3.1 Fast"
+
+
+class Flux3MaxVideoModel(VideoFalModel):
+    """FLUX 3 Max video. Resolution labels are 720p/1080p/2K/4K."""
+
+    display_name = "FLUX 3 Max"
+    use_resolution_aspect_ratio = True
+    aspect_ratios = ["21:9", "2:1", "16:9", "4:3", "1:1", "3:4", "9:16"]
+    resolutions = {"720p": 720, "1080p": 1080, "2K": 1440, "4K": 2160}
+    duration_parameter = "duration"
+    duration_unit = "seconds"
+    duration_values = list(range(5, 21))

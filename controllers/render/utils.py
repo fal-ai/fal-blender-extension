@@ -8,19 +8,33 @@ if TYPE_CHECKING:
     import bpy
 
 __all__ = [
+    "IMAGE_CARD_NAME",
     "get_dimensions",
+    "is_image_card",
     "overlay_labels",
     "is_occluded",
     "render_to_sketch",
     "render_to_canny",
 ]
 
+# Camera mode's preview plane. It stays in the scene with hide_render set, so
+# viewport-side passes (labels, depth bounds, sketch materials) must skip it.
+IMAGE_CARD_NAME = "fal Image Card"
+
+
+def is_image_card(obj: bpy.types.Object | None) -> bool:
+    return obj is not None and obj.name == IMAGE_CARD_NAME
+
 
 def get_dimensions(
     context: bpy.types.Context, props: bpy.types.PropertyGroup
 ) -> tuple[int, int]:
-    """Get render dimensions — from scene settings or manual override."""
-    if props.use_scene_resolution:
+    """Get render dimensions — from scene settings or manual override.
+
+    Camera video mode hides the manual size, so it always uses the scene's.
+    """
+    camera_mode = props.render_type == "VIDEO" and props.video_mode == "CAMERA"
+    if props.use_scene_resolution or camera_mode:
         scene = context.scene
         scale = scene.render.resolution_percentage / 100.0
         w = int(scene.render.resolution_x * scale)
@@ -128,7 +142,7 @@ def overlay_labels(
     _skip_names = {"Camera", "Light", "Sun", "Point", "Spot", "Area"}
 
     for obj in scene.objects:
-        if obj.type in _skip_types:
+        if obj.type in _skip_types or is_image_card(obj):
             continue
         if not obj.visible_get():
             continue
@@ -294,9 +308,17 @@ def is_occluded(
     direction = (obj_loc - cam_loc).normalized()
     distance = (obj_loc - cam_loc).length
 
+    origin = cam_loc + direction * 0.01
+    remaining = distance + 0.01
     result, location, normal, index, hit_obj, matrix = scene.ray_cast(
-        depsgraph, cam_loc + direction * 0.01, direction, distance=distance + 0.01
+        depsgraph, origin, direction, distance=remaining
     )
+    if result and is_image_card(hit_obj):
+        remaining -= (location - origin).length + 1e-4
+        origin = location + direction * 1e-4
+        result, location, normal, index, hit_obj, matrix = scene.ray_cast(
+            depsgraph, origin, direction, distance=max(remaining, 0.0)
+        )
 
     if not result:
         return False
@@ -366,7 +388,7 @@ def calc_scene_depth_bounds(
     for obj in scene.objects:
         if obj.type not in {"MESH", "CURVE", "SURFACE", "META", "FONT"}:
             continue
-        if not obj.visible_get():
+        if not obj.visible_get() or is_image_card(obj):
             continue
 
         bbox = obj.bound_box

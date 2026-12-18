@@ -50,6 +50,7 @@ from .camera_path import (
 from .utils import (
     calc_scene_depth_bounds,
     get_dimensions,
+    is_image_card,
     overlay_labels,
     render_to_canny,
     render_to_sketch,
@@ -139,9 +140,19 @@ class FalRenderOperator(FalOperator):
         if props.video_mode == "CAMERA":
             scene = context.scene
             frames = scene.frame_end - scene.frame_start + 1
+            model = H3MaxCameraControlVideoModel
+            if frames >= model.pose_count_min:
+                poses = len(
+                    model.select_pose_frames(scene.frame_start, scene.frame_end)
+                )
+            else:
+                poses = frames
+            pose_text = f"{poses} camera poses"
+            if poses != frames:
+                pose_text = f"{poses} camera poses sampled from {frames} frames"
             return (
-                f"{H3MaxCameraControlVideoModel.display_name} — "
-                f"{_get_scene_duration(scene):.1f}s, {frames} camera poses, "
+                f"{model.display_name} — "
+                f"{_get_scene_duration(scene):.1f}s, {pose_text}, "
                 f"{props.camera_resolution}. The fal.ai job will incur a "
                 "charge on your account."
             )
@@ -614,6 +625,7 @@ class FalRenderOperator(FalOperator):
             for obj in scene.objects
             if obj.type in {"MESH", "CURVE", "SURFACE", "META", "FONT"}
             and obj.visible_get()
+            and not is_image_card(obj)
         ]
 
         n = max(len(visible_meshes), 1)
@@ -1315,6 +1327,12 @@ class FalRenderOperator(FalOperator):
                     )
             else:
                 depth = props.camera_subject_distance
+            if 1.0 / depth > self._model.camera_poses_scale_max:
+                raise RuntimeError(
+                    f"nearest geometry is {depth:.6f} units from the camera, "
+                    "too close to measure. Move the camera or turn off Auto "
+                    "Scale and set Subject Distance"
+                )
             print(f"fal.ai: Camera subject distance {depth:.3f} scene units")
             self._camera_poses_scale = 1.0 / depth
             self._camera_poses = sample_camera_poses(scene)

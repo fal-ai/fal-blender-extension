@@ -25,9 +25,9 @@ __all__ = [
     "download_file",
     "upload_file",
     "upload_blender_image",
-    "snapshot_compositor",
-    "restore_compositor",
-    "snapshot_compositor_context",
+    "begin_temp_compositor",
+    "end_temp_compositor",
+    "temp_compositor",
     "get_world_color",
     "set_world_color",
     "disconnect_world_color_links",
@@ -175,67 +175,102 @@ def upload_blender_image(image: bpy.types.Image) -> str:
 # ---------------------------------------------------------------------------
 
 
-def snapshot_compositor(tree: bpy.types.NodeTree) -> list[dict]:
-    """Snapshot compositor node tree for later restoration."""
-    snapshot = []
-    for node in tree.nodes:
-        info = {
-            "type": node.bl_idname,
-            "name": node.name,
-            "location": (node.location.x, node.location.y),
-        }
-        snapshot.append(info)
-    links = []
-    for link in tree.links:
-        links.append(
-            {
-                "from_node": link.from_node.name,
-                "from_socket": link.from_socket.name,
-                "to_node": link.to_node.name,
-                "to_socket": link.to_socket.name,
-            }
+def begin_temp_compositor(
+    scene: bpy.types.Scene,
+) -> tuple[bpy.types.NodeTree, dict[str, Any]]:
+    """Prepare a temporary compositor without destroying the user's node tree.
+
+    - Blender 5.x: swaps ``scene.compositing_node_group`` to a fresh temporary
+      ``CompositorNodeTree`` data-block so the user's group is never mutated.
+    - Blender 4.x: keeps existing user nodes intact in ``scene.node_tree``,
+      mutes all unmuted existing nodes (including node groups, viewers, file
+      outputs, composites, and render layers) so they don't run during the
+      temporary render, and records existing nodes so only newly added nodes
+      are removed on restore.
+    """
+    import bpy
+
+    if bpy.app.version >= (5, 0, 0):
+        prev_group = getattr(scene, "compositing_node_group", None)
+        temp_tree = bpy.data.node_groups.new(
+            "_fal_temp_compositor", "CompositorNodeTree"
         )
-    return [{"nodes": snapshot, "links": links}]
+        scene.compositing_node_group = temp_tree
+        return temp_tree, {
+            "version": 5,
+            "scene": scene,
+            "prev_group": prev_group,
+            "temp_tree": temp_tree,
+        }
+
+    prev_use_nodes = scene.use_nodes
+    scene.use_nodes = True
+    tree = scene.node_tree
+    prev_active = tree.nodes.active
+    existing_nodes = set(tree.nodes)
+    muted_nodes = []
+    for node in tree.nodes:
+        if not node.mute:
+            node.mute = True
+            muted_nodes.append(node)
+    return tree, {
+        "version": 4,
+        "scene": scene,
+        "tree": tree,
+        "prev_use_nodes": prev_use_nodes,
+        "prev_active": prev_active,
+        "existing_nodes": existing_nodes,
+        "muted_nodes": muted_nodes,
+    }
 
 
-def restore_compositor(tree: bpy.types.NodeTree, saved: list[dict]) -> None:
-    """Restore compositor node tree from snapshot."""
-    if not saved or not saved[0].get("nodes"):
+def end_temp_compositor(
+    scene: bpy.types.Scene, state: dict[str, Any] | None
+) -> None:
+    """Restore the scene's compositor after :func:`begin_temp_compositor`."""
+    if not state:
         return
 
-    data = saved[0]
-    node_map = {}
+    import bpy
 
-    for info in data["nodes"]:
-        try:
-            node = tree.nodes.new(info["type"])
-            node.name = info["name"]
-            node.location = info["location"]
-            node_map[info["name"]] = node
-        except Exception as e:
-            print(f"fal.ai: Could not restore compositor node {info['name']}: {e}")
+    target_scene = state.get("scene") or scene
 
-    for link_info in data.get("links", []):
-        try:
-            from_node = node_map.get(link_info["from_node"])
-            to_node = node_map.get(link_info["to_node"])
-            if from_node and to_node:
-                from_sock = from_node.outputs.get(link_info["from_socket"])
-                to_sock = to_node.inputs.get(link_info["to_socket"])
-                if from_sock and to_sock:
-                    tree.links.new(from_sock, to_sock)
-        except Exception as e:
-            print(f"fal.ai: Could not restore compositor link: {e}")
+    if state.get("version") == 5:
+        target_scene.compositing_node_group = state.get("prev_group")
+        temp_tree = state.get("temp_tree")
+        if temp_tree is not None and temp_tree.name in bpy.data.node_groups:
+            bpy.data.node_groups.remove(temp_tree)
+        return
+
+    tree = state.get("tree") or get_compositor_node_tree(target_scene)
+    if tree is not None:
+        existing_nodes = state.get("existing_nodes", set())
+        for node in list(tree.nodes):
+            if node not in existing_nodes:
+                tree.nodes.remove(node)
+        for node in state.get("muted_nodes", []):
+            try:
+                node.mute = False
+            except ReferenceError:
+                pass
+        prev_active = state.get("prev_active")
+        if prev_active is not None:
+            try:
+                tree.nodes.active = prev_active
+            except ReferenceError:
+                pass
+    if "prev_use_nodes" in state and bpy.app.version < (5, 0, 0):
+        target_scene.use_nodes = state["prev_use_nodes"]
 
 
 @contextmanager
-def snapshot_compositor_context(tree: bpy.types.NodeTree) -> Iterator[None]:
-    """Context manager for snapshotting and restoring compositor node tree."""
-    saved = snapshot_compositor(tree)
+def temp_compositor(scene: bpy.types.Scene) -> Iterator[bpy.types.NodeTree]:
+    """Context manager for a temporary compositor that preserves user nodes."""
+    tree, state = begin_temp_compositor(scene)
     try:
-        yield
+        yield tree
     finally:
-        restore_compositor(tree, saved)
+        end_temp_compositor(scene, state)
 
 
 # ---------------------------------------------------------------------------
@@ -585,4 +620,6 @@ def create_compositor_output_node(
         return output
     else:
         # Blender 4.x: traditional compositor output
-        return tree.nodes.new("CompositorNodeComposite")
+        output = tree.nodes.new("CompositorNodeComposite")
+        tree.nodes.active = output
+        return output

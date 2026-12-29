@@ -400,6 +400,177 @@ def test_refine_setup_disables_empty_compositor():
     print("✓ _setup_refine disables empty compositor and saves prior state")
 
 
+def test_depth_setup_preserves_user_compositor():
+    """_setup_depth and _setup_depth_video must preserve user compositor nodes.
+
+    User nodes (Blur settings, BrightContrast socket values, File Output paths,
+    and links) must survive a depth setup + _restore_state cycle intact.
+    """
+    if not _ensure_extension_enabled():
+        print("⚠ Skipping depth compositor preservation test (extension not loaded)")
+        return
+
+    from fal_ai.controllers.render.operator import FalRenderOperator
+    from fal_ai.utils import ensure_compositor_enabled, get_compositor_node_tree
+
+    scene = bpy.context.scene
+    tree = ensure_compositor_enabled(scene)
+    for node in list(tree.nodes):
+        tree.nodes.remove(node)
+
+    blur = tree.nodes.new("CompositorNodeBlur")
+    if hasattr(blur, "size_x"):
+        blur.size_x = 40
+        blur.size_y = 40
+    else:
+        blur.inputs["Size"].default_value = (40.0, 40.0)
+
+    bc = tree.nodes.new("CompositorNodeBrightContrast")
+    bc.inputs["Contrast"].default_value = 25.0
+
+    out = tree.nodes.new("CompositorNodeOutputFile")
+    if hasattr(out, "base_path"):
+        out.base_path = "//passes"
+    else:
+        out.directory = "//passes"
+
+    tree.links.new(blur.outputs[0], bc.inputs[0])
+
+    for mode in ("depth", "depth_video"):
+        op = FalRenderOperator.__new__(FalRenderOperator)
+        op._saved = {}
+        op._saved_compositor = None
+        op._saved_world_links = []
+        op._sketch_mats = []
+        op._old_materials = {}
+        op._hidden_lights = []
+        op._render_w = 512
+        op._render_h = 512
+        op._tmp_dir = None
+        op._output_path = None
+
+        try:
+            if mode == "depth":
+                op._setup_depth(bpy.context)
+            else:
+                op._setup_depth_video(bpy.context)
+        finally:
+            op._restore_state(bpy.context)
+
+        restored_tree = get_compositor_node_tree(scene)
+        assert restored_tree is not None, f"{mode}: compositor tree missing after restore"
+        by_type = {n.bl_idname: n for n in restored_tree.nodes}
+        assert "CompositorNodeBlur" in by_type, f"{mode}: Blur node lost"
+        assert "CompositorNodeBrightContrast" in by_type, f"{mode}: BrightContrast node lost"
+        assert "CompositorNodeOutputFile" in by_type, f"{mode}: OutputFile node lost"
+
+        r_blur = by_type["CompositorNodeBlur"]
+        if hasattr(r_blur, "size_x"):
+            assert r_blur.size_x == 40, f"{mode}: Blur size_x reset to {r_blur.size_x}"
+        else:
+            size_val = tuple(r_blur.inputs["Size"].default_value)
+            assert size_val == (40.0, 40.0), f"{mode}: Blur Size reset to {size_val}"
+
+        r_bc = by_type["CompositorNodeBrightContrast"]
+        contrast = r_bc.inputs["Contrast"].default_value
+        assert contrast == 25.0, f"{mode}: BrightContrast Contrast reset to {contrast}"
+
+        r_out = by_type["CompositorNodeOutputFile"]
+        if hasattr(r_out, "base_path"):
+            assert r_out.base_path == "//passes", f"{mode}: OutputFile base_path reset to {r_out.base_path!r}"
+        else:
+            assert r_out.directory == "//passes", f"{mode}: OutputFile directory reset to {r_out.directory!r}"
+
+    print("✓ _setup_depth and _setup_depth_video preserve user compositor nodes")
+
+
+def test_temp_compositor_restores_empty_and_preserves_links():
+    """temp_compositor restores None group on 5.x, mutes 4.x nodes, and targets original scene."""
+    if not _ensure_extension_enabled():
+        print("⚠ Skipping temp_compositor test (extension not loaded)")
+        return
+
+    from fal_ai.utils import (
+        begin_temp_compositor,
+        create_compositor_output_node,
+        end_temp_compositor,
+        temp_compositor,
+    )
+
+    scene = bpy.context.scene
+
+    # No-op on None/empty state
+    end_temp_compositor(scene, None)
+    end_temp_compositor(scene, {})
+
+    if bpy.app.version >= (5, 0, 0):
+        prev_group = scene.compositing_node_group
+        other_scene = bpy.data.scenes.new("_fal_test_other_scene")
+        try:
+            scene.compositing_node_group = None
+            groups_before = set(bpy.data.node_groups.keys())
+            with temp_compositor(scene) as temp_tree:
+                assert scene.compositing_node_group == temp_tree
+                create_compositor_output_node(temp_tree)
+            assert scene.compositing_node_group is None, "Should restore None group"
+            assert set(bpy.data.node_groups.keys()) == groups_before, (
+                "Temporary compositor node group should be removed"
+            )
+
+            # Restoring with a different scene argument must still restore original scene
+            orig_group = bpy.data.node_groups.new("_fal_test_orig_group", "CompositorNodeTree")
+            other_group = bpy.data.node_groups.new("_fal_test_other_group", "CompositorNodeTree")
+            try:
+                scene.compositing_node_group = orig_group
+                other_scene.compositing_node_group = other_group
+                _, state = begin_temp_compositor(scene)
+                end_temp_compositor(other_scene, state)
+                assert scene.compositing_node_group == orig_group, (
+                    "Original scene group should be restored even when end_temp_compositor receives another scene"
+                )
+                assert other_scene.compositing_node_group == other_group, (
+                    "Other scene group should remain untouched"
+                )
+            finally:
+                scene.compositing_node_group = None
+                other_scene.compositing_node_group = None
+                bpy.data.node_groups.remove(orig_group)
+                bpy.data.node_groups.remove(other_group)
+        finally:
+            scene.compositing_node_group = prev_group
+            bpy.data.scenes.remove(other_scene)
+    else:
+        scene.use_nodes = True
+        tree = scene.node_tree
+        for node in list(tree.nodes):
+            tree.nodes.remove(node)
+        rlayers = tree.nodes.new("CompositorNodeRLayers")
+        comp = tree.nodes.new("CompositorNodeComposite")
+        out_file = tree.nodes.new("CompositorNodeOutputFile")
+        user_group = bpy.data.node_groups.new("_fal_test_user_group", "CompositorNodeTree")
+        group_node = tree.nodes.new("CompositorNodeGroup")
+        group_node.node_tree = user_group
+        already_muted = tree.nodes.new("CompositorNodeBlur")
+        already_muted.mute = True
+        try:
+            with temp_compositor(scene):
+                assert rlayers.mute is True, "4.x: CompositorNodeRLayers should be muted"
+                assert comp.mute is True, "4.x: CompositorNodeComposite should be muted"
+                assert out_file.mute is True, "4.x: CompositorNodeOutputFile should be muted"
+                assert group_node.mute is True, "4.x: CompositorNodeGroup should be muted"
+                assert already_muted.mute is True, "4.x: pre-muted node should stay muted"
+            assert rlayers.mute is False, "4.x: CompositorNodeRLayers should be unmuted on restore"
+            assert comp.mute is False, "4.x: CompositorNodeComposite should be unmuted on restore"
+            assert out_file.mute is False, "4.x: CompositorNodeOutputFile should be unmuted on restore"
+            assert group_node.mute is False, "4.x: CompositorNodeGroup should be unmuted on restore"
+            assert already_muted.mute is True, "4.x: pre-muted node should remain muted on restore"
+        finally:
+            group_node.node_tree = None
+            bpy.data.node_groups.remove(user_group)
+
+    print("✓ temp_compositor restores empty/None state and cleans up temp group")
+
+
 def test_fit_movie_strip_reports_readiness():
     """_fit_movie_strip_to_target returns False until native dims are known.
 
@@ -649,6 +820,8 @@ def run_all_tests():
         test_panel_output_size_hint,
         test_has_usable_compositor_detects_empty_tree,
         test_refine_setup_disables_empty_compositor,
+        test_depth_setup_preserves_user_compositor,
+        test_temp_compositor_restores_empty_and_preserves_links,
         test_fit_movie_strip_reports_readiness,
         test_vse_importer_uses_explicit_scene,
         test_pointer_property_for_images,

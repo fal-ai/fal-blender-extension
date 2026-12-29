@@ -24,18 +24,17 @@ from ...models import (
     SketchGuidedImageGenerationModel,
 )
 from ...utils import (
+    begin_temp_compositor,
     create_compositor_output_node,
     disconnect_world_color_links,
     download_file,
-    ensure_compositor_enabled,
-    get_compositor_node_tree,
+    end_temp_compositor,
     get_eevee_engine,
     get_world_color,
     has_usable_compositor,
-    restore_compositor,
     restore_world_color_links,
     set_world_color,
-    snapshot_compositor,
+    temp_compositor,
     upload_blender_image,
     upload_file,
 )
@@ -221,7 +220,7 @@ class FalRenderOperator(FalOperator):
         self._sketch_mats: list = []
         self._old_materials: dict = {}
         self._hidden_lights: list = []
-        self._saved_compositor: list = []
+        self._saved_compositor: dict[str, Any] | None = None
         self._saved_world_links: list[tuple] = []
         self._tmp_dir: str | None = None
         self._output_path: str | None = None
@@ -521,10 +520,7 @@ class FalRenderOperator(FalOperator):
                 world.mist_settings.falloff = "INVERSE_QUADRATIC"
 
         # Build compositor: Mist → Invert → Composite
-        tree = ensure_compositor_enabled(scene)
-        self._saved_compositor = snapshot_compositor(tree)
-        for node in tree.nodes:
-            tree.nodes.remove(node)
+        tree, self._saved_compositor = begin_temp_compositor(scene)
 
         rl_node = tree.nodes.new("CompositorNodeRLayers")
         rl_node.location = (0, 0)
@@ -982,10 +978,7 @@ class FalRenderOperator(FalOperator):
                 world.mist_settings.depth = cam_data.clip_end - cam_data.clip_start
                 world.mist_settings.falloff = "INVERSE_QUADRATIC"
 
-        tree = ensure_compositor_enabled(scene)
-        self._saved_compositor = snapshot_compositor(tree)
-        for node in tree.nodes:
-            tree.nodes.remove(node)
+        tree, self._saved_compositor = begin_temp_compositor(scene)
 
         rl_node = tree.nodes.new("CompositorNodeRLayers")
         rl_node.location = (0, 0)
@@ -1186,48 +1179,40 @@ class FalRenderOperator(FalOperator):
             pass
 
         # Set up compositor: Image Sequence -> Composite
-        tree = ensure_compositor_enabled(scene)
-        encode_comp_saved = snapshot_compositor(tree)
-        for node in tree.nodes:
-            tree.nodes.remove(node)
+        with temp_compositor(scene) as tree:
+            img_node = tree.nodes.new("CompositorNodeImage")
+            img_node.image = bpy_img
+            img_node.frame_duration = len(frames)
+            img_node.frame_start = scene.frame_start
+            # Offset so scene frame N maps to the Nth Canny frame
+            img_node.frame_offset = -(scene.frame_start - 1)
 
-        img_node = tree.nodes.new("CompositorNodeImage")
-        img_node.image = bpy_img
-        img_node.frame_duration = len(frames)
-        img_node.frame_start = scene.frame_start
-        # Offset so scene frame N maps to the Nth Canny frame
-        img_node.frame_offset = -(scene.frame_start - 1)
+            comp_node = create_compositor_output_node(tree)
+            tree.links.new(img_node.outputs["Image"], comp_node.inputs["Image"])
 
-        comp_node = create_compositor_output_node(tree)
-        tree.links.new(img_node.outputs["Image"], comp_node.inputs["Image"])
+            # Configure for video output using EEVEE (fastest 3D pass)
+            scene.render.engine = get_eevee_engine()
+            scene.render.film_transparent = True
+            scene.render.use_compositing = True
+            if bpy.app.version >= (5, 0, 0):
+                scene.render.image_settings.media_type = "VIDEO"
+            else:
+                scene.render.image_settings.file_format = "FFMPEG"
+            scene.render.ffmpeg.format = "MPEG4"
+            scene.render.ffmpeg.codec = "H264"
+            scene.render.image_settings.color_mode = "RGB"
+            scene.render.filepath = self._output_path
 
-        # Configure for video output using EEVEE (fastest 3D pass)
-        scene.render.engine = get_eevee_engine()
-        scene.render.film_transparent = True
-        scene.render.use_compositing = True
-        if bpy.app.version >= (5, 0, 0):
-            scene.render.image_settings.media_type = "VIDEO"
-        else:
-            scene.render.image_settings.file_format = "FFMPEG"
-        scene.render.ffmpeg.format = "MPEG4"
-        scene.render.ffmpeg.codec = "H264"
-        scene.render.image_settings.color_mode = "RGB"
-        scene.render.filepath = self._output_path
-
-        # Synchronous render -- Blender encodes our Canny frames to video
-        # using its built-in ffmpeg. The 3D pass is near-free (EEVEE +
-        # transparent film) and the compositor replaces it with our frames.
-        print(f"fal.ai: Encoding {len(frames)} Canny frames to video...")
-        try:
-            bpy.ops.render.render(animation=True)
-        except Exception as e:
-            print(f"fal.ai: Encode render error: {e}")
+            # Synchronous render -- Blender encodes our Canny frames to video
+            # using its built-in ffmpeg. The 3D pass is near-free (EEVEE +
+            # transparent film) and the compositor replaces it with our frames.
+            print(f"fal.ai: Encoding {len(frames)} Canny frames to video...")
+            try:
+                bpy.ops.render.render(animation=True)
+            except Exception as e:
+                print(f"fal.ai: Encode render error: {e}")
 
         # Restore encode-pass state
-        for node in tree.nodes:
-            tree.nodes.remove(node)
-        restore_compositor(tree, encode_comp_saved)
-
         es = encode_saved
         scene.render.engine = es["engine"]
         scene.render.use_compositing = es["use_compositing"]
@@ -1461,12 +1446,9 @@ class FalRenderOperator(FalOperator):
         s = self._saved
 
         # Restore compositor
-        tree = get_compositor_node_tree(scene)
-        if self._saved_compositor and tree:
-            for node in tree.nodes:
-                tree.nodes.remove(node)
-            restore_compositor(tree, self._saved_compositor)
-            self._saved_compositor = []
+        if self._saved_compositor:
+            end_temp_compositor(scene, self._saved_compositor)
+            self._saved_compositor = None
 
         # Restore render settings
         if "engine" in s:
